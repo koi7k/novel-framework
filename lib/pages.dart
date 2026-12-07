@@ -38,6 +38,7 @@ import 'book_grid_density.dart';
 import 'book_categories.dart';
 import 'bookshelf_scope.dart';
 import 'book_source_badge.dart';
+import 'source_import_page.dart';
 import 'book_search.dart';
 import 'blocked_tags_controls.dart';
 import 'catalog.dart';
@@ -161,7 +162,7 @@ class HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
   ];
   final _searchScroll = ScrollController(debugLabel: 'home-search');
   static const _dockItems = [
-    GlassDockItem(CupertinoIcons.house, '发现'),
+    GlassDockItem(CupertinoIcons.globe, '书源'),
     GlassDockItem(CupertinoIcons.book, '书架', symbol: ArchiveSymbol.shelf),
     GlassDockItem(CupertinoIcons.folder, '本地'),
     GlassDockItem(CupertinoIcons.person_crop_circle, '我的'),
@@ -253,14 +254,10 @@ class HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
     if (widget.repository case final OfflineNovelRepository offline) {
       unawaited(offline.loadCache().catchError((Object _) {}));
     }
-    final discover = DiscoverPage(
-      books: const [],
-      feed: _catalog,
-      state: widget.state,
-      repository: widget.repository,
+    final sources = SourceImportPage(
       showHeader: false,
-      compactMainPageControls: true,
-      onSearch: _openSearch,
+      onOpenWenku: _openWenku,
+      onOpenLocal: _openLocal,
     );
     final shelf = ShelfPage(
       books: const [],
@@ -305,7 +302,7 @@ class HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
             ),
           );
     _headers = [
-      discover.buildHeader,
+      sources.buildHeader,
       shelf.buildHeader,
       localPage?.buildHeader ??
           (_) => const ArchiveMasthead(title: '本地', code: '03 / LOCAL ARCHIVE'),
@@ -313,7 +310,7 @@ class HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
     ];
     _pageWidgets =
         [
-              discover,
+              sources,
               shelf,
               localPage ?? const Center(child: AppText('当前演示数据源未启用本地书库')),
               settings,
@@ -404,6 +401,26 @@ class HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
 
   bool get _reduceMotion =>
       widget.state.reduceMotion || MediaQuery.disableAnimationsOf(context);
+
+  void _openWenku() {
+    unawaited(
+      pushNovelPage<void>(
+        context,
+        DiscoverPage(
+          books: const [],
+          feed: _catalog,
+          state: widget.state,
+          repository: widget.repository,
+          showHeader: true,
+          compactMainPageControls: true,
+          onSearch: _openSearch,
+        ),
+        reduceMotion: widget.state.reduceMotion,
+      ),
+    );
+  }
+
+  void _openLocal() => _selectTab(2);
 
   void _openSearch() {
     _searchFocus.canRequestFocus = true;
